@@ -1,0 +1,35 @@
+// Screenshot: "If this step fails" section in a step form. Usage: node tools/ui-retry.js <outdir> [width]
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const out = process.argv[2]; const W = +(process.argv[3] || 360); fs.mkdirSync(out, { recursive: true });
+const root = path.join(__dirname, '../assets/www');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(d); } }); }).listen(0);
+const src = fs.readFileSync(path.join(__dirname, 'ui-scroll.js'), 'utf8');
+const MOCK0 = fs.readFileSync(path.join(__dirname, 'ui-smoke.js'), 'utf8').match(/const MOCK = `([\s\S]*?)`;/)[1] + src.match(/const MOCK = [\s\S]*?\+ `([\s\S]*?)`;/)[1];
+const EXTRA = `(() => { const B = window.FlowBridge; const prev = B.deviceStart;
+  B.deviceStart = (id, req) => { const r = JSON.parse(req); let a = { ok: true };
+    if (r.action === 'shizuku.status') a = { ok: true, state: 'ready', who: 'shell (adb)', version: 13 };
+    else if (r.action === 'app.list') a = { ok: true, items: [{ name: 'Facebook', package: 'com.facebook.katana' }, { name: 'WhatsApp', package: 'com.whatsapp' }, { name: 'Chrome', package: 'com.android.chrome' }, { name: 'Camera', package: 'com.android.camera' }] };
+    else if (r.action === 'shizuku.setup') a = { ok: true, results: (r.items || []).map((i, k) => ({ id: i, ok: k !== 3, note: k === 3 ? 'Security exception' : '' })) };
+    setTimeout(() => window.__flowNative.result(id, JSON.stringify(a)), 5); };
+  B.pickDocument = (id, kind) => setTimeout(() => window.__flowNative.result(id, JSON.stringify({ ok: true, picked: true, uri: 'content://tree/Reports', name: 'Reports' })), 5);
+})();`;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: W, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(MOCK0 + EXTRA); await ctx.addInitScript('try{localStorage.setItem("flow.introDone","1")}catch(e){}');
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  const shot = (n) => p.screenshot({ path: path.join(out, n + '.png') });
+  const noScroll = async (m) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), m + ' has no sideways scroll');
+  await p.goto('http://localhost:' + srv.address().port + '/'); await p.waitForSelector('nav [data-tab=settings]', { timeout: 6000 }).catch(() => { console.log('BOOT ERRORS', errs.join(' | ')); process.exit(1); });
+  await p.click('[aria-label=Import]'); await p.waitForTimeout(400);
+  const n8n = JSON.stringify({ name: 'From n8n', nodes: [{ name: 'T', type: 'n8n-nodes-base.scheduleTrigger', parameters: { rule: { interval: [{ field: 'minutes', minutesInterval: 5 }] } } }, { name: 'S', type: 'n8n-nodes-base.slack', parameters: {} }], connections: { T: { main: [[{ node: 'S' }]] } } });
+  await p.locator('textarea').first().fill(n8n); await p.click('button:has-text("Review")'); await p.waitForTimeout(500);
+  ok(await p.locator('text=Converted from n8n').count() > 0, 'conversion notice shown'); ok(await p.locator('text=not imported').count() > 0, 'skipped step reported');
+  await shot('n8n-notice'); await p.click('text=OK').catch(() => p.keyboard.press('Enter')); await p.waitForTimeout(500);
+  ok(await p.locator('text=Import workflow?').count() > 0, 'normal review follows'); await shot('n8n-review'); await noScroll('import review');
+  ok(errs.length === 0, 'no console errors ' + errs.join(' | '));
+  await b.close(); srv.close();
+})();

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="access_description">Lets your Flow workflows press buttons, type text, go Home or Back, lock the screen and notice which app is open. Everything stays on this phone and only runs the workflows you switched on.</string>
+</resources>

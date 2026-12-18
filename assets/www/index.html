@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Flow</title>
+<script>
+  // paint the saved theme colour before anything else loads (no flash)
+  try {
+    var s = JSON.parse(localStorage.getItem('flow.settings') || '{}'), t = s.theme || 'auto';
+    var light = t === 'light' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    document.documentElement.style.background = light ? '#f5f3ee' : '#0f1216';
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app"></div>
+<noscript>Flow needs JavaScript.</noscript>
+<script src="js/diagnostics.js"></script>
+<script src="js/expr.js"></script>
+<script src="js/core.js"></script>
+<script src="js/connectors.js"></script>
+<script src="js/integrations.js"></script>
+<script src="js/curl.js"></script>
+<script src="js/xmlmd.js"></script>
+<script src="js/n8n.js"></script>
+<script src="js/computer.js"></script>
+<script src="js/docs.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/safety.js"></script>
+<script src="js/flowscript.js"></script>
+<script src="js/localai.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/mcp.js"></script>
+<script src="js/ui-base.js"></script>
+<script src="js/ui-editor.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/ui-pickers.js"></script>
+<script src="js/ui-code.js"></script>
+<script src="js/runtime.js"></script>
+<script src="js/ui-telemetry.js"></script>
+<script src="js/ui-app.js"></script>
+<script src="js/ui-tour.js"></script>
+</body>
+</html>

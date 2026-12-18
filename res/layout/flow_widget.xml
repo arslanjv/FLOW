@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wroot" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/wbg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_round" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+        <ImageView android:layout_width="30dp" android:layout_height="30dp" android:layout_marginRight="6dp" android:src="@mipmap/ic_launcher" android:contentDescription="Flow" />
+        <TextView android:id="@+id/wempty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="12sp" android:text="Add a workflow that starts from “Home-screen button”" />
+        <FrameLayout android:id="@+id/f1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="3dp" android:layout_marginRight="3dp">
+            <ImageView android:id="@+id/p1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_pill" />
+            <TextView android:id="@+id/w1" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="11dp" android:paddingBottom="11dp" android:paddingLeft="6dp" android:paddingRight="6dp" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textSize="13sp" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/f2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="3dp" android:layout_marginRight="3dp">
+            <ImageView android:id="@+id/p2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_pill" />
+            <TextView android:id="@+id/w2" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="11dp" android:paddingBottom="11dp" android:paddingLeft="6dp" android:paddingRight="6dp" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textSize="13sp" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/f3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="3dp" android:layout_marginRight="3dp">
+            <ImageView android:id="@+id/p3" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_pill" />
+            <TextView android:id="@+id/w3" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="11dp" android:paddingBottom="11dp" android:paddingLeft="6dp" android:paddingRight="6dp" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textSize="13sp" />
+        </FrameLayout>
+        <FrameLayout android:id="@+id/f4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginLeft="3dp" android:layout_marginRight="3dp">
+            <ImageView android:id="@+id/p4" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_pill" />
+            <TextView android:id="@+id/w4" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="11dp" android:paddingBottom="11dp" android:paddingLeft="6dp" android:paddingRight="6dp" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textStyle="bold" android:textSize="13sp" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

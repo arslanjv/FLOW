@@ -1,0 +1,19 @@
+# never commit signing material or build output
+*.keystore
+*.jks
+release.keystore.pass
+build/
+*.apk
+*.idsig
+node_modules/
+.DS_Store
+
+# Private working notes (kept locally, not published)
+CLAUDE.md
+docs/PROGRESS.md
+docs/ROADMAP.md
+docs/UI-STEP-FORM.md
+docs/android/
+docs/n8n/
+docs/research/
+docs/templates/

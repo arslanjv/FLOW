@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+globalThis.Flow = {};
+['expr.js', 'core.js', 'connectors.js', 'integrations.js', 'computer.js', 'docs.js', 'phone.js', 'catalog.js', 'flowscript.js', 'safety.js', 'engine.js', 'runtime.js'].forEach((f) => require(path.join(__dirname, '../assets/www/js', f)));
+const F = globalThis.Flow;
+const mk = (src) => { const r = F.compile(src); assert.ok(r.ok, JSON.stringify(r.diagnostics)); F.store.saveWorkflow(r.ir); return r.ir; };
+test('pause ends the run, saves it, and resumeDue continues with the same variables', async () => {
+  const ir = mk('workflow "P" {\n when manual\n set who = "Ali"\n log "before"\n flow.pause(amount: 1, unit: "hours")\n log "OUT after " + who\n}');
+  const x = await F.engine.run(ir, { trigger: { type: 'manual' } });
+  assert.equal(x.status, 'PAUSED');
+  assert.equal(F.store.pauses().length, 1);
+  assert.ok(F.runtime.plan().some((e) => e.kind === 'resume'));
+  assert.equal(await F.engine.resumeDue(Date.now()), 0, 'not due yet');
+  assert.equal(await F.engine.resumeDue(Date.now() + 3600000 + 5000), 1);
+  assert.equal(F.store.pauses().length, 0);
+  const runs = F.store.execIndex().filter((i) => i.workflowName === 'P');
+  const res = F.store.getExec(runs[0].id);
+  assert.equal(res.status, 'SUCCEEDED'); assert.ok(res.logs.some((l) => l.msg === 'OUT after Ali'), JSON.stringify(res.logs));
+  assert.equal(F.store.getExec(x.id).status, 'SUCCEEDED');
+});
+test('pause inside a branch is refused, cancel removes a pause', async () => {
+  const bad = mk('workflow "PB" {\n when manual\n if true {\n flow.pause(amount: 1, unit: "hours")\n }\n}');
+  const x = await F.engine.run(bad, { trigger: { type: 'manual' } });
+  assert.equal(x.status, 'FAILED'); assert.ok(/main path/.test(x.error.message));
+  const ir = mk('workflow "PC" {\n when manual\n flow.pause(amount: 2, unit: "days")\n log "never"\n}');
+  const y = await F.engine.run(ir, { trigger: { type: 'manual' } });
+  assert.equal(y.status, 'PAUSED'); assert.ok(F.engine.cancel(y.id));
+  assert.equal(F.store.getExec(y.id).status, 'CANCELLED'); assert.equal(F.store.pauses().filter((p) => p.execId === y.id).length, 0);
+});
