@@ -11,7 +11,7 @@
   <img alt="Android 6.0+" src="https://img.shields.io/badge/Android-6.0%2B-3ddc84?style=flat-square">
   <img alt="Offline first" src="https://img.shields.io/badge/works-offline-f5a742?style=flat-square">
   <img alt="No Gradle" src="https://img.shields.io/badge/build-no%20Gradle-555?style=flat-square">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-241%20passing-2ea44f?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-247%20passing-2ea44f?style=flat-square">
 </p>
 
 <p align="center">
@@ -123,4 +123,4 @@ The engine, compiler, steps and screens are covered by automated tests and brows
 
 ## Licence
 
-Copyright (c) 2026 arslanjv. All rights reserved. The local AI engine in `assets/www/vendor/` is the open-source [wllama](https://github.com/ngxson/wllama) build.
+Copyright (c) 2026 arslanjv. All rights reserved. The source is published so that you can read it. It is **not** open source: you may not copy, modify, redistribute or sell it without written permission. See [LICENSE](LICENSE). The local AI engine in `assets/www/vendor/` is the open-source [wllama](https://github.com/ngxson/wllama) build.

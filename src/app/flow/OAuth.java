@@ -76,8 +76,9 @@ final class OAuth {
                     String msg; boolean done = false;
                     if (line != null && line.startsWith("GET /cb")) {
                         String target = line.split(" ")[1];
-                        try { complete(c, name, "http://127.0.0.1" + target); msg = "Signed in. You can go back to Flow."; } catch (Exception e) { setResult(name, false, e.getMessage()); msg = "Sign-in failed: " + e.getMessage(); }
-                        done = true;
+                        try { complete(c, name, "http://127.0.0.1" + target); msg = "Signed in. You can go back to Flow."; done = true; }
+                        catch (OAuthCallback.StateException e) { msg = "Ignored: " + e.getMessage(); } // not ours; keep waiting for the real answer
+                        catch (Exception e) { setResult(name, false, e.getMessage()); msg = "Sign-in failed: " + e.getMessage(); done = true; }
                     } else msg = "Flow is waiting for the sign-in.";
                     byte[] body = ("<html><head><meta name=viewport content='width=device-width,initial-scale=1'></head><body style='font-family:sans-serif;padding:32px;background:#141820;color:#fff'><h2>Flow</h2><p>" + msg.replace("<", "&lt;") + "</p></body></html>").getBytes(UTF8);
                     OutputStream o = s.getOutputStream(); o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes(UTF8)); o.write(body); o.flush();
@@ -88,17 +89,21 @@ final class OAuth {
         finally { try { ss.close(); } catch (Exception e) { /* closed */ } }
     }
 
-    /** Called with the address the browser ended up on (works for the listener and for pasting by hand; a bare code is accepted too). */
+    /** Called with the address the browser ended up on (from the listener, or pasted by hand). The state value must be present and match. */
     static void complete(Context c, String name, String pasted) throws Exception {
         JSONObject p = pending.get(name);
         if (p == null) throw new IllegalStateException("No sign-in is waiting for \"" + name + "\". Press Sign in again.");
-        String code = null, state = null, error = null; String q = pasted.trim();
-        if (q.indexOf('?') >= 0) q = q.substring(q.indexOf('?') + 1); if (q.indexOf('#') >= 0) q = q.substring(0, q.indexOf('#'));
-        if (q.indexOf('=') < 0) code = q;
-        else for (String kv : q.split("&")) { int i = kv.indexOf('='); if (i < 0) continue; String k = kv.substring(0, i), v = URLDecoder.decode(kv.substring(i + 1), "UTF-8"); if (k.equals("code")) code = v; else if (k.equals("state")) state = v; else if (k.equals("error")) error = v; }
-        if (error != null) throw new IllegalStateException("The service said: " + error);
-        if (code == null || code.length() == 0) throw new IllegalStateException("No sign-in code found in that address.");
-        if (state != null && !state.equals(p.optString("state"))) throw new IllegalStateException("The sign-in answer does not belong to this request.");
+        exchange(c, name, p, OAuthCallback.codeFromCallback(pasted, p.optString("state")));
+    }
+
+    /** Manual flow: the person typed or pasted only the authorization code. There is no state to check; PKCE ties the code to this request. */
+    static void completeWithCode(Context c, String name, String typed) throws Exception {
+        JSONObject p = pending.get(name);
+        if (p == null) throw new IllegalStateException("No sign-in is waiting for \"" + name + "\". Press Sign in again.");
+        exchange(c, name, p, OAuthCallback.manualCode(typed));
+    }
+
+    private static void exchange(Context c, String name, JSONObject p, String code) throws Exception {
         String form = "grant_type=authorization_code&code=" + enc(code) + "&redirect_uri=" + enc(p.optString("redirect")) + "&client_id=" + enc(p.optString("clientId")) + "&code_verifier=" + enc(p.optString("verifier"))
                 + (p.optString("clientSecret").length() > 0 ? "&client_secret=" + enc(p.optString("clientSecret")) : "");
         JSONObject j = post(p.optString("tokenUrl"), form);

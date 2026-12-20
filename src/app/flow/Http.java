@@ -51,33 +51,46 @@ final class Http {
         return false;
     }
 
-    /* True when the request carries something secret: a secret substituted into the URL, body or a header, or a credential header. */
-    private static boolean sendsSecret(JSONObject req, JSONObject hdr, String url, String body, Secrets secrets) {
+    /* True when THIS hop carries something secret: a secret in the URL (first hop only), in the body, or in a header that is actually sent. */
+    private static boolean sendsSecret(boolean urlSecret, boolean bodySecret, JSONObject hdr, boolean dropSensitive, java.util.Set<String> secretHeaders, Secrets secrets) {
         try {
-            if (!url.equals(req.getString("url"))) return true;
-            if (body != null && !body.equals(req.optString("body", null))) return true;
+            if (urlSecret || bodySecret) return true;
             if (hdr != null) {
-                java.util.Iterator<String> it = hdr.keys();
-                while (it.hasNext()) { String k = it.next(); String v = hdr.optString(k); if (!secrets.substitute(v).equals(v)) return true; String lk = k.toLowerCase(); if (lk.equals("authorization") || lk.equals("cookie") || lk.equals("x-api-key") || lk.equals("proxy-authorization")) return true; }
+                Iterator<String> it = hdr.keys();
+                while (it.hasNext()) {
+                    String k = it.next(); String v = hdr.optString(k);
+                    if (dropSensitive && (RedirectPolicy.isSensitiveHeader(k) || secretHeaders.contains(k.toLowerCase(java.util.Locale.ROOT)))) continue;
+                    if (!secrets.substitute(v).equals(v) || RedirectPolicy.isCredentialHeader(k)) return true;
+                }
             }
-        } catch (Exception e) { return false; }
+        } catch (Exception e) { return true; }
         return false;
     }
     static String request(JSONObject req, Secrets secrets, Call call) {
         try {
             String method = req.optString("method", "GET").toUpperCase();
-            String url = secrets.substitute(req.getString("url"));
+            String rawUrl = req.getString("url");
+            String url = secrets.substitute(rawUrl);
+            boolean urlSecret = !url.equals(rawUrl);
             int timeout = (int) Math.min(60000, Math.max(1000, req.optLong("timeoutMs", 15000)));
             boolean allowPrivate = req.optBoolean("allowPrivate", false);
             String body = req.isNull("body") ? null : secrets.substitute(req.optString("body", null));
             JSONObject hdr = req.optJSONObject("headers");
+            boolean bodySecret = body != null && !body.equals(req.optString("body", null));
+            // Headers whose configured value held a secret. They are dropped, with the login headers, once a redirect leaves the first site.
+            java.util.Set<String> secretHeaders = new java.util.HashSet<String>();
+            if (hdr != null) { Iterator<String> hk = hdr.keys(); while (hk.hasNext()) { String k = hk.next(); String v = hdr.optString(k); if (!secrets.substitute(v).equals(v)) secretHeaders.add(k.toLowerCase(java.util.Locale.ROOT)); } }
+            URL firstUrl = null; boolean offSite = false;
 
             for (int hop = 0; hop < 6; hop++) {
                 if (call.cancelled.get()) return error("HCANCEL", "Cancelled.", null);
                 URL u = new URL(url);
                 String proto = u.getProtocol();
                 if (!"http".equals(proto) && !"https".equals(proto)) return error("H400", "Only http:// and https:// are allowed.", null);
-                if ("http".equals(proto) && sendsSecret(req, hdr, url, body, secrets)) {
+                if (firstUrl == null) firstUrl = u; else if (!offSite && !RedirectPolicy.sameOrigin(firstUrl, u)) offSite = true;
+                if (offSite && body != null && bodySecret)
+                    return error("H311", "Blocked: the server redirected a request that contains a secret to a different site.", "Flow did not send the body. Use the final address directly.");
+                if ("http".equals(proto) && sendsSecret(hop == 0 && urlSecret, body != null && bodySecret, hdr, offSite, secretHeaders, secrets)) {
                     boolean local = false;
                     try { for (InetAddress a : InetAddress.getAllByName(u.getHost())) if (isPrivate(a)) local = true; } catch (Exception e) { /* resolved below */ }
                     if (!local) return error("H405", "Flow will not send a secret or login over plain http://.", "Use https:// for " + u.getHost() + ". Plain http is only allowed for devices on your own network.");
@@ -96,7 +109,11 @@ final class Http {
                 c.setRequestProperty("Accept", "*/*");
                 if (hdr != null) {
                     Iterator<String> it = hdr.keys();
-                    while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, secrets.substitute(hdr.optString(k))); }
+                    while (it.hasNext()) {
+                        String k = it.next();
+                        if (offSite && (RedirectPolicy.isSensitiveHeader(k) || secretHeaders.contains(k.toLowerCase(java.util.Locale.ROOT)))) continue; // never forward logins to another site
+                        c.setRequestProperty(k, secrets.substitute(hdr.optString(k)));
+                    }
                 }
                 if (body != null && !"GET".equals(method) && !"HEAD".equals(method)) {
                     byte[] bytes = body.getBytes(UTF8);

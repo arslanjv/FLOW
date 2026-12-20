@@ -264,6 +264,7 @@ final class Device {
             case "share.file": return shareFile(r);
             case "oauth.start": try { return OAuth.start(ctx, r); } catch (IllegalArgumentException e) { throw new Err("D060", e.getMessage()); }
             case "oauth.complete": try { OAuth.complete(ctx, s(r, "name"), s(r, "pasted")); return j().put("ok", true); } catch (IllegalStateException e) { throw new Err("D061", e.getMessage()); }
+            case "oauth.code": try { OAuth.completeWithCode(ctx, s(r, "name"), s(r, "code")); return j().put("ok", true); } catch (IllegalStateException e) { throw new Err("D061", e.getMessage()); }
             case "oauth.status": return OAuth.status(s(r, "name"));
             case "oauth.list": try { return j().put("items", OAuth.list(new Secrets(ctx))); } catch (Exception e) { throw new Err("D062", "Could not read the sign-in connections."); }
             case "oauth.delete": new Secrets(ctx).delete(s(r, "name")); return j().put("deleted", true);

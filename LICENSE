@@ -1,0 +1,8 @@
+Copyright (c) 2026 arslanjv. All rights reserved.
+
+This source code is published for reading and review only. No licence is granted to copy, modify,
+distribute, sublicense or sell it, or to use it to build or distribute software, without the
+copyright holder's prior written permission.
+
+Third-party components keep their own licences. The local AI engine in assets/www/vendor/ is the
+open-source wllama build.

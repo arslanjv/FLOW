@@ -912,7 +912,7 @@
     const mk = (ph, v, ex) => h('input', Object.assign({ class: 'input code', placeholder: ph, value: v || '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' }, ex || {}));
     const name = mk('google', 'google'), cid = mk('Client ID'), sec = mk('Client secret (only if the service gave you one)', '', { type: 'password' }), auth = mk('https://…/authorize'), tok = mk('https://…/token'), scopeBox = mk('space-separated scopes');
     const help = h('div', { class: 'help' }), chips = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', margin: '6px 0' } }), custom = h('div'); const err = h('div', { class: 'error', style: { display: 'none' } });
-    const status = h('div', { class: 'muted', style: { marginTop: '8px', whiteSpace: 'pre-wrap' } }); const paste = mk('Paste the address from the browser here');
+    const status = h('div', { class: 'muted', style: { marginTop: '8px', whiteSpace: 'pre-wrap' } }); const paste = mk('Paste the address from the browser here'); const codeIn = mk('Paste only the sign-in code');
     const kinds = h('div', { style: { display: 'flex', gap: '6px', marginBottom: '8px' } });
     const draw = () => {
       const P = SIGNIN[kind]; clear(kinds); Object.keys(SIGNIN).forEach((k) => kinds.appendChild(h('button', { class: 'btn small' + (k === kind ? ' primary' : ''), onclick: () => { kind = k; picked.clear(); if (k === 'microsoft') picked.add('offline_access'); if (!name.value || ['google', 'microsoft', 'custom'].includes(name.value)) name.value = k; draw(); } }, P && SIGNIN[k].label)));
@@ -930,10 +930,12 @@
       const t0 = Date.now(); const poll = async () => { const s = await N.device({ action: 'oauth.status', name: name.value }); if (s.ok) { status.textContent = 'Signed in. Use it in steps as oauth("' + name.value + '").'; toast('Signed in'); done && done(); return; } if (s.error && s.error !== 'waiting') { status.textContent = 'Failed: ' + s.error; return; } if (Date.now() - t0 < 300000 && document.body.contains(status)) setTimeout(poll, 1500); }; poll();
     };
     const finish = async () => { const r = await N.device({ action: 'oauth.complete', name: name.value, pasted: paste.value }); if (r && r.ok === false) return fail(r.error || 'Could not finish.'); status.textContent = 'Signed in.'; toast('Signed in'); done && done(); };
+    const finishCode = async () => { const r = await N.device({ action: 'oauth.code', name: name.value, code: codeIn.value }); if (r && r.ok === false) return fail(r.error || 'Could not finish.'); status.textContent = 'Signed in.'; toast('Signed in'); done && done(); };
     const L = (t, el, hp) => h('div', { class: 'field' }, h('label', null, t), el, hp ? h('div', { class: 'help' }, hp) : null);
     draw();
     sheet({ title: 'Add a sign-in', tall: true, content: h('div', null, kinds, help, L('Name', name, 'Used in steps as oauth("name").'), L('Client ID', cid), L('Client secret', sec), custom, L('Allow', chips), err, status,
-      L('If the browser cannot reach Flow', paste, 'After allowing access the browser may show an error page. Copy its address and paste it here, then press Finish.')),
+      L('If the browser cannot reach Flow', paste, 'After allowing access the browser may show an error page. Copy its address and paste it here, then press Finish. The address must be the one from this sign-in.'),
+      h('details', { class: 'moredet' }, h('summary', null, 'Enter the code instead'), L('Sign-in code', codeIn, 'Only if the service shows you a code to copy, and no address. Press Sign in first, then paste the code here.'), h('button', { class: 'btn', onclick: finishCode }, 'Finish with code'))),
       footer: [h('button', { class: 'btn primary', onclick: start }, 'Sign in'), h('button', { class: 'btn', onclick: finish }, 'Finish')] });
     custom.appendChild(L('Sign-in address', auth)); custom.appendChild(L('Token address', tok)); custom.appendChild(L('Scopes', scopeBox)); draw();
   }

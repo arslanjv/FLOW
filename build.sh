@@ -14,8 +14,12 @@ VERSION_NAME=${VERSION_NAME:-1.0.0}
 OUT=Flow-$VERSION_NAME.apk
 rm -rf build && mkdir -p build/classes build/pkg build/gen
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$RJAR" --min-sdk-version 23 --target-sdk-version 33
-javac -nowarn --release 8 -cp "$JAR" -d build/classes build/gen/app/flow/R.java src/app/flow/*.java src/moe/shizuku/api/*.java 2>&1 | grep -v "^Note:" || true
-[ -f build/classes/app/flow/MainActivity.class ] || { echo "javac failed"; exit 1; }
+# javac's own exit status decides: any source that fails to compile stops the build. Only the harmless "Note:" lines are hidden.
+if ! javac -nowarn --release 8 -cp "$JAR" -d build/classes build/gen/app/flow/R.java src/app/flow/*.java src/moe/shizuku/api/*.java > build/javac.log 2>&1; then
+  cat build/javac.log; echo "javac failed"; exit 1
+fi
+grep -v "^Note:" build/javac.log || true
+[ -f build/classes/app/flow/MainActivity.class ] || { echo "javac produced no MainActivity.class"; exit 1; }
 dalvik-exchange --dex --min-sdk-version=23 --output=build/pkg/classes.dex build/classes
 aapt package -f -M AndroidManifest.xml -S res -A assets -I "$RJAR" --min-sdk-version 23 --target-sdk-version 33 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" -F build/u.apk
